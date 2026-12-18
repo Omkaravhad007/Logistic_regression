@@ -1,4 +1,6 @@
 flask
-numpy
-scikit-learn
 gunicorn
+numpy
+pandas
+# Must match the version used to train/pickle the model (the pickle was saved with 1.9.0)
+scikit-learn
