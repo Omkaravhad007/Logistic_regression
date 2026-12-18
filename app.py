@@ -1,4 +1,4 @@
-"""Flask app serving a scikit-learn LogisticRegression model on Vercel."""
+"""Flask app serving a scikit-learn LogisticRegression model on Render."""
 import pickle
 import warnings
 from pathlib import Path
