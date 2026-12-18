@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Outcome Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mist: #e8eef4;
+    --paper: #ffffff;
+    --ink: #13203b;
+    --ink-soft: #52607a;
+    --line: #d3dce7;
+    --navy: #13203b;
+    --navy-2: #1c2d52;
+    --low: #22a58f;
+    --moderate: #e8a33d;
+    --high: #dc4a3f;
+    --accent: #3b6df0;
+    --display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+    --body: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--mist);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 40px 20px 64px; }
+
+  header { margin-bottom: 32px; max-width: 640px; }
+  h1 {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+  }
+  header p { margin: 0; color: var(--ink-soft); font-size: 1.05rem; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
+
+  /* ---------- form ---------- */
+  form { display: grid; gap: 20px; }
+  fieldset {
+    margin: 0; padding: 24px 26px 8px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  legend {
+    float: left; width: 100%; padding: 0;
+    font-family: var(--display); font-weight: 700; font-size: 1.3rem;
+  }
+  legend + * { clear: both; }
+  .group-note { margin: 2px 0 18px; color: var(--ink-soft); font-size: .95rem; }
+
+  .field { padding: 12px 0 14px; border-top: 1px solid var(--line); }
+  .field-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .field label.name { font-weight: 600; }
+  .value-box {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--ink-soft); font-size: .88rem; white-space: nowrap;
+  }
+  .value-box input[type=number] {
+    width: 74px; padding: 6px 8px;
+    font: inherit; font-weight: 600; color: var(--ink); text-align: right;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--mist);
+    -moz-appearance: textfield;
+  }
+  .value-box input::-webkit-outer-spin-button,
+  .value-box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .field.invalid .value-box input { border-color: var(--high); background: #fdeceb; }
+  .field-error { color: var(--high); font-size: .88rem; margin: 6px 0 0; }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 999px; outline: none;
+    background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--line) var(--fill, 50%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--paper); border: 3px solid var(--accent); cursor: pointer;
+    box-shadow: 0 1px 4px rgba(19,32,59,.25);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--paper); border: 3px solid var(--accent); cursor: pointer;
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .toggle label {
+    padding: 8px 22px; cursor: pointer; font-weight: 600; color: var(--ink-soft);
+    background: var(--mist); transition: background .15s, color .15s;
+  }
+  .toggle input:checked + label { background: var(--navy); color: #fff; }
+  .toggle input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+  /* ---------- result panel ---------- */
+  aside { position: sticky; top: 20px; }
+  .result {
+    background: var(--navy); color: #fff;
+    border-radius: 18px; padding: 28px 26px 26px;
+    text-align: center;
+  }
+  .result h2 { font-family: var(--display); font-size: 1.25rem; font-weight: 700; margin: 0 0 6px; text-align: left; }
+  .gauge { width: 100%; max-width: 280px; margin: 8px auto 0; display: block; }
+  .gauge .track { stroke: var(--navy-2); }
+  .gauge .bar { stroke: var(--accent); transition: stroke-dasharray .7s cubic-bezier(.2,.8,.2,1), stroke .3s; }
+  .gauge text { fill: #fff; font-family: var(--display); font-weight: 800; }
+  .verdict { font-family: var(--display); font-size: 1.7rem; font-weight: 800; margin: 0; min-height: 2.1rem; }
+  .advice { margin: 8px auto 20px; color: #b8c4dc; font-size: .98rem; max-width: 30ch; min-height: 3em; }
+
+  button.predict {
+    width: 100%; padding: 15px 20px;
+    font: inherit; font-weight: 700; font-size: 1.05rem; color: var(--navy);
+    background: #fff; border: 0; border-radius: 12px; cursor: pointer;
+    transition: transform .1s, background .15s;
+  }
+  button.predict:hover { background: #eaf0ff; }
+  button.predict:active { transform: scale(.98); }
+  button.predict[disabled] { opacity: .6; cursor: progress; }
+  button.reset {
+    margin-top: 10px; background: none; border: 0; color: #b8c4dc;
+    font: inherit; cursor: pointer; text-decoration: underline; padding: 6px;
+  }
+  .form-error { color: #ffb4ad; margin: 12px 0 0; font-size: .92rem; }
+
+  .result[data-level="low"] .bar { stroke: var(--low); }
+  .result[data-level="moderate"] .bar { stroke: var(--moderate); }
+  .result[data-level="high"] .bar { stroke: var(--high); }
+  .result[data-level="low"] .verdict { color: #5fd9c3; }
+  .result[data-level="moderate"] .verdict { color: #f4c373; }
+  .result[data-level="high"] .verdict { color: #ff8a80; }
+
+  .disclaimer { margin: 14px 4px 0; color: var(--ink-soft); font-size: .85rem; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: static; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Student Outcome Predictor</h1>
+    <p>Enter a student's record to estimate how likely they are to be flagged as at risk. Use the sliders or type exact values.</p>
+  </header>
+
+  <div class="layout">
+    <form id="form" novalidate>
+      {% for group in groups %}
+      <fieldset>
+        <legend>{{ group.title }}</legend>
+        <p class="group-note">{{ group.note }}</p>
+
+        {% for f in group.fields %}
+        <div class="field" data-name="{{ f.name }}">
+          {% if f.type == 'toggle' %}
+            <div class="field-head"><span class="name" style="font-weight:600">{{ f.label }}</span></div>
+            <div class="toggle" role="radiogroup" aria-label="{{ f.label }}">
+              <input type="radio" name="{{ f.name }}" id="{{ f.name }}-0" value="0" {{ 'checked' if f.default == 0 }}>
+              <label for="{{ f.name }}-0">No</label>
+              <input type="radio" name="{{ f.name }}" id="{{ f.name }}-1" value="1" {{ 'checked' if f.default == 1 }}>
+              <label for="{{ f.name }}-1">Yes</label>
+            </div>
+          {% else %}
+            <div class="field-head">
+              <label class="name" for="{{ f.name }}">{{ f.label }}</label>
+              <div class="value-box">
+                <input type="number" id="{{ f.name }}" name="{{ f.name }}"
+                       min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.default }}" inputmode="decimal">
+                <span>{{ f.unit }}</span>
+              </div>
+            </div>
+            <input type="range" data-for="{{ f.name }}" aria-label="{{ f.label }} slider"
+                   min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.default }}">
+          {% endif %}
+          <p class="field-error" hidden></p>
+        </div>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+    </form>
+
+    <aside>
+      <section class="result" id="result" data-level="" aria-live="polite">
+        <h2>Prediction</h2>
+        <svg class="gauge" viewBox="0 0 200 118" role="img" aria-label="Risk probability gauge">
+          <path class="track" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="16" stroke-linecap="round"/>
+          <path class="bar" id="bar" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+          <text id="pct" x="100" y="96" text-anchor="middle" font-size="34">--</text>
+        </svg>
+        <p class="verdict" id="verdict">Not calculated yet</p>
+        <p class="advice" id="advice">Fill in the details, then press Predict.</p>
+        <button class="predict" id="predictBtn" type="submit" form="form">Predict</button>
+        <button class="reset" id="resetBtn" type="button">Reset form</button>
+        <p class="form-error" id="formError" hidden></p>
+      </section>
+      <p class="disclaimer">This is a statistical estimate from past data. Use it to start a conversation with the student, not to make decisions about them.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  const form = document.getElementById('form');
+  const result = document.getElementById('result');
+  const bar = document.getElementById('bar');
+  const pct = document.getElementById('pct');
+  const verdict = document.getElementById('verdict');
+  const advice = document.getElementById('advice');
+  const btn = document.getElementById('predictBtn');
+  const formError = document.getElementById('formError');
+
+  const ADVICE = {
+    low: "Little sign of risk. Keep supporting what is already working.",
+    moderate: "Some warning signs. A check-in with the student would help.",
+    high: "Strong warning signs. Reach out soon and offer support."
+  };
+
+  // keep slider and number box in sync
+  function fillSlider(r) {
+    const min = +r.min, max = +r.max;
+    r.style.setProperty('--fill', ((r.value - min) / (max - min) * 100) + '%');
+  }
+  document.querySelectorAll('input[type=range]').forEach(r => {
+    const num = document.getElementById(r.dataset.for);
+    fillSlider(r);
+    r.addEventListener('input', () => { num.value = r.value; fillSlider(r); clearError(num); });
+    num.addEventListener('input', () => {
+      if (num.value !== '') { r.value = num.value; fillSlider(r); }
+      clearError(num);
+    });
+  });
+
+  function clearError(input) {
+    const field = input.closest('.field');
+    field.classList.remove('invalid');
+    field.querySelector('.field-error').hidden = true;
+  }
+
+  function collect() {
+    const data = {};
+    form.querySelectorAll('input[type=number]').forEach(i => data[i.name] = i.value === '' ? null : Number(i.value));
+    form.querySelectorAll('.toggle').forEach(t => {
+      const checked = t.querySelector('input:checked');
+      data[checked.name] = Number(checked.value);
+    });
+    return data;
+  }
+
+  function showFieldErrors(fields) {
+    Object.entries(fields || {}).forEach(([name, msg]) => {
+      const field = form.querySelector(`.field[data-name="${name}"]`);
+      if (!field) return;
+      field.classList.add('invalid');
+      const p = field.querySelector('.field-error');
+      p.textContent = msg; p.hidden = false;
+    });
+    const first = form.querySelector('.field.invalid');
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    formError.hidden = true;
+    form.querySelectorAll('.field.invalid').forEach(f => f.classList.remove('invalid'));
+    form.querySelectorAll('.field-error').forEach(p => p.hidden = true);
+
+    btn.disabled = true; btn.textContent = 'Predicting…';
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(collect())
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        formError.textContent = out.error || 'Something went wrong. Try again.';
+        formError.hidden = false;
+        showFieldErrors(out.fields);
+        return;
+      }
+      result.dataset.level = out.level;
+      bar.setAttribute('stroke-dasharray', `${out.percent} 100`);
+      pct.textContent = Math.round(out.percent) + '%';
+      verdict.textContent = out.label;
+      advice.textContent = ADVICE[out.level];
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    } catch (err) {
+      formError.textContent = 'Could not reach the server. Check your connection and try again.';
+      formError.hidden = false;
+    } finally {
+      btn.disabled = false; btn.textContent = 'Predict';
+    }
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    form.reset();
+    document.querySelectorAll('input[type=range]').forEach(r => {
+      r.value = document.getElementById(r.dataset.for).value; fillSlider(r);
+    });
+    result.dataset.level = '';
+    bar.setAttribute('stroke-dasharray', '0 100');
+    pct.textContent = '--';
+    verdict.textContent = 'Not calculated yet';
+    advice.textContent = 'Fill in the details, then press Predict.';
+    formError.hidden = true;
+  });
+})();
+</script>
+</body>
+</html>
