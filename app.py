@@ -7,7 +7,23 @@ import numpy as np
 from flask import Flask, jsonify, render_template, request
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "logistic.pkl"
+
+
+def find_model() -> Path:
+    """Find the model file, whatever it was accidentally named."""
+    exact = BASE_DIR / "logistic.pkl"
+    if exact.exists():
+        return exact
+    # Look for any file with "logistic" in its name, anywhere in the repo
+    for p in sorted(BASE_DIR.rglob("*")):
+        if p.is_file() and "logistic" in p.name.lower() and p.suffix.lower() in {".pkl", ".pickle", ""}:
+            return p
+    listing = sorted(str(p.relative_to(BASE_DIR)) for p in BASE_DIR.rglob("*")
+                     if p.is_file() and ".git" not in p.parts)
+    raise FileNotFoundError(f"No model file found in {BASE_DIR}. Files present: {listing}")
+
+
+MODEL_PATH = find_model()
 
 # Edit these if class 1 means something different in your project
 APP_TITLE = "Student Risk Report"
